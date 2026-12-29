@@ -1,29 +1,58 @@
 # COS30049 - Assignment 3: Full-Stack Web Development for AI Application
 
-**Air Quality and Health Application**
+**AirAware: Air Quality and Health Application**
 
-A comprehensive air quality monitoring and prediction application with real-time data, historical analysis, and ML-powered forecasts. This full-stack web application integrates React frontend with FastAPI/Express backend and XGBoost machine learning models for accurate AQI predictions.
+AirAware is a full-stack web application for checking air quality in Malaysia, Singapore, and Thailand. It combines live AQI readings, historical data from 2014 to 2024, interactive maps and charts, and a machine learning forecast.
 
-## 📋 Assignment Information
+**Live demo:** [https://cos30049-assignment3-full-stack-web-imta.onrender.com](https://cos30049-assignment3-full-stack-web-imta.onrender.com)
+
+The demo is hosted on Render. Free services sleep after inactivity, so the first load can take a little longer.
+
+## Assignment Information
 
 - **Course**: COS30049 - Full-Stack Web Development for AI Application
 - **Assignment**: Assignment 3
-- **Project**: Air Quality and Health Application
+- **Project**: AirAware: Air Quality and Health Application
+- **Team**: Yadanar Theint, Shin Thant Thi Ri, Aung Si Hein
 - **Technology Stack**: React, TypeScript, FastAPI, Node.js, XGBoost
 
-## 🌟 Features
+## Project Description
 
-- 🌍 **Real-time AQI Data**: Live air quality data from WAQI API
-- 📊 **Interactive Data Visualization**: Multiple chart types using D3.js (Donut charts, Line charts, Prediction charts)
-- 🤖 **ML-Powered Predictions**: XGBoost regression model for 180-day AQI forecasting
-- 📱 **Responsive Design**: Works seamlessly on mobile and desktop devices
-- 🌙 **Dark Mode Support**: Beautiful dark theme with smooth transitions
-- 🗺️ **Interactive Maps**: Geographic visualization of air quality data
-- ✅ **Input Validation**: Comprehensive validation on both frontend and backend
-- 🔄 **Real-time Updates**: Dynamic data updates and responsive UI interactions
+Public AQI sites usually show a number and stop there. AirAware is built so a user can search a city, see the current air quality, understand what that value means for health, look at past trends, and try a forecast.
 
-## 📋 Table of Contents
+The app covers **3 countries** and **18 regions**. Historical records run from **2014-01-01 to 2024-12-31**. Live readings come from the WAQI API. Forecasts use an XGBoost model served by FastAPI.
 
+The frontend is React. It calls an Express API. Express returns live WAQI data, historical records, and map categories, and forwards prediction requests to FastAPI.
+
+The historical dataset and model notebooks come from the earlier team project: [COS30049 Computing Technology Innovation Project (YSA)](https://github.com/Treasure-Mei-box/COS30049-Computing-Technology-Innovation-Project-by-YSA). That repository holds the cleaned country data, EDA notebooks, and model training work used before this web app.
+
+### Pages
+
+- **Home**: Search a city or use current location. Shows AQI, pollutants, weather, and health advice.
+- **Map**: Regional AQI categories for Malaysia, Thailand, and Singapore. Country and date can be changed.
+- **Data Visualization**: Historical charts and yearly trends by country and region.
+- **Test**: Enter country, region, date, temperature, humidity, and wind speed to generate a 180-day forecast.
+- **Education**: AQI categories, pollutants, and health guidance.
+- **About**: Project background.
+
+## Features
+
+- **Real-time AQI Data**: Live air quality data from the WAQI API, with city search and locate-me
+- **Interactive Data Visualization**: Historical charts using D3.js
+- **ML-Powered Predictions**: XGBoost model for 180-day AQI forecasting
+- **Responsive Design**: Usable on mobile and desktop
+- **Dark Mode Support**: Light and dark theme toggle
+- **Interactive Maps**: Regional AQI maps for Malaysia, Thailand, and Singapore
+- **Input Validation**: Prediction inputs are checked on the frontend and backend
+- **Health Guidance**: AQI category, pollutant details, and education content
+
+## Table of Contents
+
+- [Assignment Information](#assignment-information)
+- [Project Description](#project-description)
+- [Features](#features)
+- [Live Demo](#live-demo)
+- [Related Repository](#related-repository)
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
 - [Project Structure](#project-structure)
@@ -32,204 +61,233 @@ A comprehensive air quality monitoring and prediction application with real-time
 - [Development Guide](#development-guide)
 - [Troubleshooting](#troubleshooting)
 
-## 🔧 Prerequisites
+## Live Demo
 
-Before you begin, ensure you have the following installed:
+| Service | URL |
+| --- | --- |
+| Web app | https://cos30049-assignment3-full-stack-web-imta.onrender.com |
+| Express API | https://cos30049-assignment3-full-stack-web-0lr1.onrender.com |
+| FastAPI docs | https://cos30049-assignment3-full-stack-web.onrender.com/docs |
 
-- **Python 3.8+** ([Download](https://www.python.org/downloads/))
-- **Node.js 14+** ([Download](https://nodejs.org/))
+To try it quickly: search **Kuala Lumpur** on Home, open **Map**, then run a forecast on **Test**.
+
+## Related Repository
+
+This Assignment 3 repo is the web application. The data cleaning, EDA, and model notebooks are in a separate GitHub project:
+
+**[COS30049-Computing-Technology-Innovation-Project-by-YSA](https://github.com/Treasure-Mei-box/COS30049-Computing-Technology-Innovation-Project-by-YSA)**
+
+That page documents:
+- Country-level raw and cleaned pollutant/weather data
+- The combined file `data/FINAL_ANALYSIS.csv` (61,581 rows, 2014 to 2024)
+- EDA notebooks and saved figures
+- Classification, regression, and clustering notebooks
+
+Use that repository if you want to inspect how the historical dataset was prepared. Use this repository to run or view the web app.
+
+## Prerequisites
+
+- **Python 3.10+** ([Download](https://www.python.org/downloads/))
+- **Node.js 20+** ([Download](https://nodejs.org/))
 - **npm** (comes with Node.js)
-- **Git** (for cloning the repository)
+- **Git**
+- A **WAQI API token** ([Get a token](https://aqicn.org/data-platform/token/))
 
 ### Verify Installation
 
 ```bash
-python3 --version  # Should show Python 3.8 or higher
-node --version      # Should show v14 or higher
-npm --version      # Should show version 6 or higher
+python3 --version
+node --version
+npm --version
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Option 1: Automated Setup (Recommended)
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/COS30049-Assignment3-Full-Stack-Web-Development-for-AI-Application.git
+   git clone https://github.com/sharin-io/COS30049-Assignment3-Full-Stack-Web-Development-for-AI-Application.git
    cd COS30049-Assignment3-Full-Stack-Web-Development-for-AI-Application
    ```
 
-2. **Start Backend Services**:
+2. **Create the env files**:
+   ```bash
+   cp Back-End/.env.example Back-End/.env
+   cp Front-End/.env.example Front-End/.env
+   ```
+
+   Put your WAQI token in `Back-End/.env`:
+
+   ```env
+   WAQI_TOKEN=your_token_here
+   PORT=3001
+   FASTAPI_URL=http://localhost:8000
+   ```
+
+   `Front-End/.env` can stay as:
+
+   ```env
+   VITE_API_URL=http://localhost:3001
+   ```
+
+   Do not commit `.env` files or a real token.
+
+3. **Start Backend Services**:
    ```bash
    cd Back-End
-   chmod +x start.sh  # Make script executable (Linux/Mac)
+   chmod +x start.sh
    ./start.sh
    ```
-   
-   This script will:
-   - ✅ Check for Python 3 and Node.js
-   - ✅ Create Python virtual environment
-   - ✅ Install all Python dependencies
-   - ✅ Install Node.js dependencies
-   - ✅ Start Python FastAPI server (port 8000)
-   - ✅ Start Node.js Express server (port 3001)
 
-3. **Start Frontend** (in a new terminal):
+   This script will:
+   - Check for Python 3 and Node.js
+   - Create a Python virtual environment
+   - Install Python and Node.js dependencies
+   - Start FastAPI on port 8000
+   - Start Express on port 3001
+
+4. **Start Frontend** (in a new terminal):
    ```bash
    cd Front-End
-   npm install  # Only needed first time
-   npm run dev  # Start development server
+   npm install
+   npm run dev
    ```
 
-4. **Access the Application**:
+5. **Open the app**:
    - **Frontend**: http://localhost:5173
    - **Backend API**: http://localhost:3001
-   - **FastAPI Interactive Docs**: http://localhost:8000/docs
+   - **FastAPI docs**: http://localhost:8000/docs
 
 ### Option 2: Manual Setup
 
-See [Backend README](./Back-End/README.md) for detailed manual setup instructions.
+See [Back-End/README.md](./Back-End/README.md) for the manual backend steps.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 COS30049-Assignment3-Full-Stack-Web-Development-for-AI-Application/
-├── Back-End/                    # Backend services
-│   ├── main.py                # FastAPI ML endpoints
-│   ├── server.js              # Express API gateway
-│   ├── requirements.txt       # Python dependencies
-│   ├── package.json           # Node.js dependencies
-│   ├── start.sh              # Automated startup script
-│   ├── README.md              # Backend API documentation
-│   └── ML/                    # Machine learning models
+├── Back-End/
+│   ├── main.py
+│   ├── server.js
+│   ├── requirements.txt
+│   ├── package.json
+│   ├── start.sh
+│   ├── .env.example
+│   ├── README.md
+│   └── ML/
 │       ├── data/
-│       │   └── Final.csv     # Historical AQI dataset
+│       │   └── Final.csv
 │       └── ML_model/
-│           ├── XGBRegressor.py           # XGBoost regression model
-│           ├── ClassificationModels.py    # Classification models
-│           └── ClusteringModel.py        # Clustering models
+│           ├── XGBRegressor.py
+│           ├── ClassificationModels.py
+│           └── ClusteringModel.py
 │
-├── Front-End/                   # React frontend
+├── Front-End/
+│   ├── public/geo/
 │   ├── src/
-│   │   ├── pages/             # Page components
-│   │   ├── components/        # Reusable components
-│   │   ├── lib/               # API clients and utilities
-│   │   ├── hooks/             # Custom React hooks
-│   │   ├── types/             # TypeScript type definitions
-│   │   └── utils/             # Utility functions
-│   ├── package.json           # Frontend dependencies
-│   └── README.md              # Frontend documentation
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── api/
+│   │   ├── lib/
+│   │   ├── hooks/
+│   │   ├── types/
+│   │   └── utils/
+│   ├── package.json
+│   └── .env.example
 │
-└── README.md                   # This file
+└── README.md
 ```
 
-## 📚 API Documentation
+## API Documentation
 
-For comprehensive API endpoint documentation with detailed request/response examples, parameters, and status codes, please see:
+Full endpoint notes are in [Back-End/README.md](./Back-End/README.md).
 
-**👉 [Backend API Documentation](./backend/README.md#-api-endpoint-documentation)**
+**Local URLs**:
+- Express API: `http://localhost:3001`
+- FastAPI: `http://localhost:8000`
+- FastAPI docs: `http://localhost:8000/docs`
 
-### Quick Reference
+#### Express (port 3001)
+- `GET /api/classification` - Historical AQI categories for the map
+- `GET /api/regression` - Regression results
+- `GET /api/data` - Historical AQI data
+- `POST /api/predict` - 180-day AQI forecast
+- `GET /api/regions` - Available regions
+- `GET /api/waqi/city/:city` - Live AQI for a city
+- `GET /api/waqi/location` - Live AQI by coordinates
+- `GET /api/waqi/search` - Station search
+- `POST /api/waqi/cities` - Live AQI for several cities
 
-**Base URLs**:
-- **Node.js Express API**: `http://localhost:3001`
-- **Python FastAPI**: `http://localhost:8000`
-- **FastAPI Interactive Docs**: `http://localhost:8000/docs`
-
-**Available Endpoints**:
-
-#### Node.js Express (Port 3001)
-- `GET /api/classification` - Get classification results
-- `GET /api/regression` - Get regression results
-- `GET /api/data` - Get historical AQI data
-- `POST /api/predict` - Predict future AQI values (180-day forecast)
-- `GET /api/regions` - Get available regions
-- `GET /api/waqi/city/:city` - Get real-time AQI for a city
-- `GET /api/waqi/location` - Get AQI by geolocation
-- `POST /api/waqi/cities` - Get AQI for multiple cities
-
-#### Python FastAPI (Port 8000)
+#### FastAPI (port 8000)
 - `POST /classifier` - Classification endpoint
 - `POST /regressor` - Regression endpoint
 - `POST /predict` - Prediction endpoint
-- `GET /docs` - Interactive API documentation (Swagger UI)
+- `GET /docs` - Swagger UI
 
-**For detailed API documentation with request/response examples, parameters, status codes, and cURL examples, see [Backend API Documentation](./backend/README.md#-api-endpoint-documentation).**
-
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Frontend
-- **React 19**: UI library
-- **TypeScript**: Type safety
-- **Vite**: Build tool and dev server
-- **Tailwind CSS**: Utility-first CSS framework
-- **Radix UI**: Accessible component primitives
-- **D3.js**: Data visualization library
-- **Axios**: HTTP client
-- **React Router**: Client-side routing
+- **React 19**
+- **TypeScript**
+- **Vite**
+- **Tailwind CSS**
+- **Radix UI**
+- **D3.js**
+- **Axios**
 
 ### Backend
-- **Python FastAPI**: High-performance Python web framework
-- **Node.js Express**: JavaScript web framework (API gateway)
-- **XGBoost**: Gradient boosting ML framework
-- **Pandas**: Data manipulation and analysis
-- **NumPy**: Numerical computing
-- **Uvicorn**: ASGI server for FastAPI
+- **FastAPI**
+- **Node.js / Express**
+- **XGBoost**
+- **Pandas / NumPy**
+- **Uvicorn**
 
-### External APIs
-- **WAQI API**: Real-time air quality data
+### External API
+- **WAQI API** for live air quality data
 
-## 💻 Development Guide
+## Development Guide
 
-### Frontend Development
+### Frontend
 
 ```bash
 cd Front-End
-npm run dev    # Start dev server
-npm run build  # Build for production
-npm run preview # Preview production build
+npm run dev
+npm run build
+npm run preview
 ```
 
-### Backend Development
+### Backend
 
 ```bash
 cd Back-End
-./start.sh  # Start both servers using script
+./start.sh
 ```
 
-## 🔍 Troubleshooting
+## Troubleshooting
 
-See [Backend README](./Back-End/README.md)
+See [Back-End/README.md](./Back-End/README.md) for API and env details.
 
-Common issues:
-- **Port conflicts**: Change ports in `backend/server.js` and `Back-End/main.py`
-- **Permission errors**: Use `chmod +x Back-End/start.sh`
-- **Dependency issues**: Delete `node_modules` and reinstall
+- **Live demo is slow at first**: Render free services sleep after inactivity
+- **Home page cannot load AQI**: check `WAQI_TOKEN` in `Back-End/.env`, and that `VITE_API_URL` points to Express
+- **Prediction fails**: FastAPI should be running, and `FASTAPI_URL` should match it
+- **Permission error on start.sh**: run `chmod +x Back-End/start.sh`
+- **Dependency issues**: delete `node_modules` and run `npm install` again
+- **Frontend build fails**: run `npm run build` in `Front-End/` and fix the TypeScript errors
 
-
-
-## 📝 Summary
-
-This application demonstrates:
-
-- ✅ **Full-stack development** with React frontend and FastAPI/Express backend
-- ✅ **ML integration** with XGBoost for AQI predictions
-- ✅ **RESTful API design** with comprehensive documentation
-- ✅ **Interactive visualizations** using D3.js
-- ✅ **Error handling** and input validation
-- ✅ **Responsive design** with dark mode support
-- ✅ **Real-time data** from WAQI API
-
-## 📄 License
+## License
 
 This project is for educational purposes (COS30049 Assignment 3).
 
-## 👤 Author
+## Author
 
-Student submission for COS30049 - Full-Stack Web Development for AI Application
+Team YSA student submission for COS30049 - Full-Stack Web Development for AI Application
+
+| Name | Student ID |
+| --- | --- |
+| Yadanar Theint | 104992813 |
+| Shin Thant Thi Ri | 104842811 |
+| Aung Si Hein | 105229693 |
 
 ---
-**Last Updated**: 2025-01-22
-
+**Last Updated**: 2026-12-29
