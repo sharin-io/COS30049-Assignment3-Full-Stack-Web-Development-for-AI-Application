@@ -2,7 +2,6 @@ import axios from "axios";
 import type {
   DataResponse,
   PredictionRequest,
-  PredictionResponse,
   MultiDayPredictionResponse
 } from "../types/aqi.types";
 

@@ -174,7 +174,7 @@ const Prediction: React.FC<PredictionChartProps> = ({
       .attr("cy", (d) => yScale(d.aqi))
       .attr("r", 1.8)
       .attr("fill", "#ff5722")
-      .on("mouseover", (event, d) => {
+      .on("mouseover", (_event, d) => {
         tooltip
           .style("opacity", 1)
           .html(`<strong>${d.date}</strong><br/>AQI: ${d.aqi}`);
@@ -188,7 +188,9 @@ const Prediction: React.FC<PredictionChartProps> = ({
 
     setChartReady(true);
 
-    return () => tooltip.remove();
+    return () => {
+      tooltip.remove();
+    };
   }, [data, width, height]);
 
   return (
