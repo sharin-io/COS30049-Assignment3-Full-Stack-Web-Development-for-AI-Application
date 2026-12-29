@@ -6,11 +6,11 @@ import type {
   MultiDayPredictionResponse
 } from "../types/aqi.types";
 
-// --------------------------------------------------------
-// 1️⃣ FIX: attach baseURL so all api.* calls go to Node 3001
-// --------------------------------------------------------
+export const API_BASE =
+  import.meta.env.VITE_API_URL || "http://localhost:3001";
+
 const api = axios.create({
-  baseURL: "http://localhost:3001",
+  baseURL: API_BASE,
   timeout: 15000,
 });
 
@@ -52,12 +52,14 @@ export const aqiApi = {
 // (direct call to Node port 3001)
 // --------------------------------------------------------
 export const fetchRegression = async () => {
-  const response = await axios.get("http://localhost:3001/api/regression");
+  const response = await axios.get(`${API_BASE}/api/regression`);
   return response.data.regressor;
 };
 
 export const fetchClassification = async () => {
-  const response = await axios.get("http://localhost:3001/api/classification");
+  const response = await axios.get(`${API_BASE}/api/classification`, {
+    timeout: 30000,
+  });
   return response.data.classifier;
 };
 

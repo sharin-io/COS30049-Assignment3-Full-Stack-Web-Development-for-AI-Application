@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import * as d3 from "d3";
 import { MapPin, Calendar, ChevronDown } from "lucide-react";
+import { API_BASE } from "../api/aqi";
 
 interface AQIRow {
   Country: string;
@@ -295,7 +296,7 @@ const DataVisualization: React.FC = () => {
       try {
         setLoading(true);
         setError("");
-        const response = await fetch("http://localhost:3001/api/data");
+        const response = await fetch(`${API_BASE}/api/data`);
         if (!response.ok) throw new Error(`API error: ${response.status}`);
         const apiData = await response.json();
         const parsed: AQIRow[] = apiData

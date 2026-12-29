@@ -4,17 +4,42 @@ const fs = require("fs");
 const path = require("path");
 
 const app = express();
-const PORT = 3001;
 const csv = require("csvtojson");
 const axios = require('axios');
+
+function loadLocalEnv() {
+  const envPath = path.join(__dirname, ".env");
+  if (!fs.existsSync(envPath)) return;
+
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const separator = trimmed.indexOf("=");
+    if (separator === -1) continue;
+    const key = trimmed.slice(0, separator).trim();
+    const value = trimmed.slice(separator + 1).trim();
+    if (key && process.env[key] == null) {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadLocalEnv();
+
+const PORT = Number(process.env.PORT) || 3001;
+const FASTAPI_URL = (process.env.FASTAPI_URL || "http://localhost:8000").replace(/\/$/, "");
 
 app.use(cors());
 app.use(express.json());
 
 // WAQI API Configuration
-
-const WAQI_TOKEN = process.env.WAQI_TOKEN || '4270e59f10d0948e38cd570a70a231ef544629e5';
+const WAQI_TOKEN = process.env.WAQI_TOKEN;
 const WAQI_BASE_URL = 'https://api.waqi.info';
+
+if (!WAQI_TOKEN) {
+  console.warn("WAQI_TOKEN is not set. Live AQI endpoints will fail until it is configured.");
+}
 
 // Helper function to transform WAQI response to our AQIData format
 function transformWAQIData(data) {
@@ -43,22 +68,56 @@ function transformWAQIData(data) {
   };
 }
 
+function categorizeAqi(aqi) {
+  if (!Number.isFinite(aqi)) return null;
+  if (aqi <= 50) return "Good";
+  if (aqi <= 100) return "Moderate";
+  if (aqi <= 150) return "Unhealthy for Sensitive Groups";
+  if (aqi <= 200) return "Unhealthy";
+  if (aqi <= 300) return "Very Unhealthy";
+  return "Hazardous";
+}
+
+let classificationCache = null;
+
+function loadClassificationData() {
+  if (classificationCache) return classificationCache;
+
+  const csvPath = path.join(__dirname, "ML/data/Final.csv");
+  const csvText = fs.readFileSync(csvPath, "utf8");
+  const lines = csvText.split(/\r?\n/).filter((line) => line.trim());
+  const headers = lines[0].split(",");
+
+  const orgData = [];
+  for (const line of lines.slice(1)) {
+    const cols = line.split(",");
+    const row = {};
+    headers.forEach((header, index) => {
+      row[header.trim()] = cols[index] ? cols[index].trim() : null;
+    });
+
+    const aqi = row.AQI != null ? Number(row.AQI) : NaN;
+    row.AQI = Number.isFinite(aqi) ? aqi : null;
+    row.AQI_Category = categorizeAqi(row.AQI);
+    orgData.push(row);
+  }
+
+  classificationCache = [{ org_data: orgData }];
+  return classificationCache;
+}
+
 // Classification Result
+// Map and historical category views only need AQI categories from Final.csv.
+// Training the classifier on every request made this payload slow and oversized.
 app.get("/api/classification", async (req, res) => {
   try {
-    const response = await axios.post('http://localhost:8000/classifier', {});
-
-    console.log(response.data);
-
-    const classifier = response.data.classifier || [];
-
+    const classifier = loadClassificationData();
     res.json({ classifier });
-
   } catch (err) {
-    console.error("Error fetching classification result:", err.response?.data || err.message);
+    console.error("Error loading classification data:", err.message);
     res.status(500).json({
-      message: "Error fetching classification result from FastAPI",
-      error: err.response?.data || err.message
+      message: "Error loading classification data",
+      error: err.message
     });
   }
 });
@@ -66,7 +125,7 @@ app.get("/api/classification", async (req, res) => {
 // Regression Result
 app.get("/api/regression", async (req, res) => {
   try {
-    const response = await axios.post('http://localhost:8000/regressor', {});
+    const response = await axios.post(`${FASTAPI_URL}/regressor`, {});
 
     console.log(response.data);
 
@@ -188,7 +247,7 @@ app.post("/api/predict", async (req, res) => {
       date: payload.date
     };
 
-    const response = await axios.post("http://localhost:8000/predict", pythonPayload);
+    const response = await axios.post(`${FASTAPI_URL}/predict`, pythonPayload);
 
     console.log("Predict result:", response.data);
 
@@ -431,4 +490,6 @@ app.get("/api/waqi/search", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+app.listen(PORT, "0.0.0.0", () =>
+  console.log(`Server running on http://0.0.0.0:${PORT}`)
+);

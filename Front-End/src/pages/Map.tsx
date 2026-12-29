@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { fetchClassification } from "../api/aqi";
 import { Card } from "../components/ui/card";
 import { Loader2, AlertCircle, Play, Pause, SkipBack, SkipForward, Calendar, Clock } from "lucide-react";
@@ -7,12 +7,50 @@ import * as d3 from "d3";
 const categoryColors: Record<string, string> = {
   Good: "#4CAF50",
   Moderate: "#FFEB3B",
+  "Unhealthy for Sensitive Groups": "#FFC107",
   Unhealthy: "#FFB74D",
   "Very Unhealthy": "#FF9800",
   Hazardous: "#F44336",
 };
 
 type CountryKey = "Malaysia" | "Thailand" | "Singapore";
+
+// Dataset stations are city names; GeoJSON features use state/province names.
+const regionToGeoName: Record<CountryKey, Record<string, string>> = {
+  Malaysia: {
+    AlorSetar: "Kedah",
+    Langkawi: "Kedah",
+    KotaKinabalu: "Sabah",
+    KualaLumpur: "KualaLumpur",
+    KualaTerengganu: "Trengganu",
+    Kuching: "Sarawak",
+    PetalingJaya: "Selangor",
+    Seremban: "NegeriSembilan",
+  },
+  Thailand: {
+    Bangkok: "BangkokMetropolis",
+    "Chiang Mai": "ChiangMai",
+    "Khon Kaen": "KhonKaen",
+    Pattaya: "ChonBuri",
+    Phuket: "Phuket",
+  },
+  Singapore: {
+    Central: "Central",
+    East: "East",
+    North: "North",
+    South: "South",
+    West: "West",
+  },
+};
+
+function categorizeAqi(aqi: number): string {
+  if (aqi <= 50) return "Good";
+  if (aqi <= 100) return "Moderate";
+  if (aqi <= 150) return "Unhealthy for Sensitive Groups";
+  if (aqi <= 200) return "Unhealthy";
+  if (aqi <= 300) return "Very Unhealthy";
+  return "Hazardous";
+}
 
 interface GeoJSONFeature {
   type: string;
@@ -53,9 +91,6 @@ export const MapPage: React.FC = () => {
   const svgRef = useRef<any>(null);
   const zoomRef = useRef<any>(null);
   const playbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  
-  // Cache for fuzzy matching results to avoid recalculating
-  const fuzzyMatchCache = useRef<Map<string, Map<string, string | null>>>(new Map());
 
   useEffect(() => {
     const load = async () => {
@@ -70,7 +105,19 @@ export const MapPage: React.FC = () => {
           throw new Error("Invalid data structure received");
         }
         const items = classifier[0].org_data;
-        setAllData(Array.isArray(items) ? items : []);
+        const parsed = Array.isArray(items)
+          ? items.map((row: any) => {
+              const aqi = row.AQI != null ? Number(row.AQI) : null;
+              return {
+                ...row,
+                AQI: Number.isFinite(aqi) ? aqi : null,
+                AQI_Category:
+                  row.AQI_Category ||
+                  (Number.isFinite(aqi) ? categorizeAqi(aqi as number) : null),
+              };
+            })
+          : [];
+        setAllData(parsed);
       } catch (e: any) {
         console.error("Failed to fetch classification:", e);
         setError(e.message || "Failed to load air quality data. Please try again later.");
@@ -114,7 +161,6 @@ export const MapPage: React.FC = () => {
       setLoadingMap(true);
       setGeoData(null);
       setMapError(null);
-      fuzzyMatchCache.current.clear(); // Clear cache when country changes
       
       try {
         const file = geoFiles[country];
@@ -140,68 +186,36 @@ export const MapPage: React.FC = () => {
     return p.name || p.NAME_1 || p.Region || "";
   };
 
-  function normalize(str: string) {
-    return str.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  }
-
-  function similarity(a: string, b: string) {
-    const A = new Set(a.split(""));
-    const B = new Set(b.split(""));
-    let inter = [...A].filter((x) => B.has(x));
-    return inter.length / Math.max(A.size, B.size);
-  }
-
-  // Memoized fuzzy match function with caching
-  const fuzzyMatch = useCallback((region: string, datasetRegions: string[]): string | null => {
-    const cacheKey = `${country}-${selectedDate}`;
-    
-    if (!fuzzyMatchCache.current.has(cacheKey)) {
-      fuzzyMatchCache.current.set(cacheKey, new Map());
-    }
-    
-    const cache = fuzzyMatchCache.current.get(cacheKey)!;
-    
-    // Check cache first
-    if (cache.has(region)) {
-      return cache.get(region)!;
-    }
-    
-    const clean = normalize(region);
-    let best: string | null = null;
-    let bestScore = 0;
-
-    datasetRegions.forEach((dr) => {
-      const score = similarity(clean, normalize(dr));
-      if (score > bestScore) {
-        bestScore = score;
-        best = dr;
-      }
-    });
-
-    const result = bestScore >= 0.6 ? best : null;
-    cache.set(region, result);
-    return result;
-  }, [country, selectedDate]);
-
   // Memoize filtered rows for selected date
   const filteredRows = useMemo(() => {
     if (countryData.length === 0 || !selectedDate) return [];
     return countryData.filter((d) => d.Date === selectedDate);
   }, [countryData, selectedDate]);
 
-  // Memoize AQI by region map
+  // Memoize AQI by GeoJSON feature name
   const aqiByRegion = useMemo(() => {
-    const map = new Map<string, { category: string; aqi: number }>();
+    const grouped = new Map<string, { totalAqi: number; count: number }>();
+    const aliases = regionToGeoName[country] || {};
+
     filteredRows.forEach((r) => {
-      if (r.Region && r.AQI_Category && r.AQI !== null && r.AQI !== undefined) {
-        map.set(r.Region, {
-          category: r.AQI_Category,
-          aqi: r.AQI,
-        });
-      }
+      if (!r.Region || r.AQI === null || r.AQI === undefined) return;
+      const geoName = aliases[r.Region] || r.Region;
+      const current = grouped.get(geoName) || { totalAqi: 0, count: 0 };
+      current.totalAqi += Number(r.AQI);
+      current.count += 1;
+      grouped.set(geoName, current);
+    });
+
+    const map = new Map<string, { category: string; aqi: number }>();
+    grouped.forEach((value, geoName) => {
+      const aqi = Math.round(value.totalAqi / value.count);
+      map.set(geoName, {
+        category: categorizeAqi(aqi),
+        aqi,
+      });
     });
     return map;
-  }, [filteredRows]);
+  }, [filteredRows, country]);
 
   // Memoize region list
   const regionList = useMemo(() => {
@@ -281,7 +295,6 @@ export const MapPage: React.FC = () => {
       const projection = d3.geoMercator().fitSize([width, height], geoData as any);
     const path = d3.geoPath().projection(projection);
 
-      const datasetRegions = Array.from(aqiByRegion.keys());
     const features = geoData.features || [];
 
     g.selectAll("path")
@@ -295,8 +308,7 @@ export const MapPage: React.FC = () => {
         const regionName = getRegionName(d);
           if (!regionName) return "#9CA3AF";
           
-          const match = fuzzyMatch(regionName, datasetRegions);
-        const rec = match ? aqiByRegion.get(match) : null;
+        const rec = aqiByRegion.get(regionName) || null;
           return rec && categoryColors[rec.category] 
             ? categoryColors[rec.category] 
             : "#9CA3AF";
@@ -313,17 +325,16 @@ export const MapPage: React.FC = () => {
         const regionName = getRegionName(d);
           if (!regionName) return "No region name";
           
-          const match = fuzzyMatch(regionName, datasetRegions);
-        const rec = match ? aqiByRegion.get(match) : null;
+        const rec = aqiByRegion.get(regionName) || null;
 
         if (!rec) return `${regionName}\nNo data for ${selectedDate}`;
-        return `${match}\nAQI: ${rec.aqi}\nCategory: ${rec.category}`;
+        return `${regionName}\nAQI: ${rec.aqi}\nCategory: ${rec.category}`;
       });
     } catch (err) {
       console.error("Error rendering map:", err);
       setMapError("Error rendering map. Please try again.");
     }
-  }, [geoData, filteredRows, selectedDate, aqiByRegion, fuzzyMatch]);
+  }, [geoData, filteredRows, selectedDate, aqiByRegion]);
 
   const loading = loadingData || loadingMap;
 

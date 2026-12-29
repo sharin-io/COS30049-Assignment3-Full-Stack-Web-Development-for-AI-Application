@@ -627,10 +627,13 @@ You can set the WAQI API token via environment variable:
 export WAQI_TOKEN=your_token_here
 ```
 
-Or create a `.env` file (not included in git for security):
+Or create a `.env` file (not included in git for security). Copy `Back-End/.env.example`:
 ```
-WAQI_TOKEN=4270e59f10d0948e38cd570a70a231ef544629e5
+WAQI_TOKEN=your_token_here
+PORT=3001
+FASTAPI_URL=http://localhost:8000
 ```
 
-The token is currently hardcoded in `server.js` for simplicity, but using environment variables is recommended for production.
+`server.js` loads `Back-End/.env` automatically. Do not commit real tokens.
+On a host, set `PORT` from the platform, `FASTAPI_URL` to the FastAPI service URL, and `WAQI_TOKEN` to your WAQI key.
 
