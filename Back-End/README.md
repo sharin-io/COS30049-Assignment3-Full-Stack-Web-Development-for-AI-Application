@@ -3,7 +3,7 @@
 This folder contains the two backend services used by the AirAware web app.
 
 - **Express** (`server.js`) is the API that the frontend calls. It serves historical data, map categories, region lists, live WAQI data, and prediction requests.
-- **FastAPI** (`main.py`) runs the XGBoost forecast and other model endpoints.
+- **FastAPI** (`main.py`) runs the XGBoost 6-month AQI prediction model and other model endpoints.
 
 The frontend should call Express, not FastAPI directly. Product overview and local frontend setup are in the [root README](../README.md).
 
@@ -95,7 +95,7 @@ Base URL: `http://localhost:3001`
 | `GET` | `/api/classification` | Historical rows plus `AQI_Category` for the map |
 | `GET` | `/api/regression` | Regression output from FastAPI `/regressor` |
 | `GET` | `/api/regions` | Countries and regions. Optional query: `?country=Malaysia` |
-| `POST` | `/api/predict` | 180-day AQI forecast |
+| `POST` | `/api/predict` | 6-month AQI forecast |
 | `GET` | `/api/waqi/city/:city` | Live AQI for a city |
 | `GET` | `/api/waqi/location?lat=&lon=` | Live AQI by coordinates |
 | `GET` | `/api/waqi/search?keyword=` | Station search used by Home autocomplete |
@@ -116,6 +116,8 @@ curl "http://localhost:3001/api/regions?country=Malaysia"
 `GET /api/classification` returns `{ "classifier": [ { "org_data": [ ... ] } ] }`. Each record includes `AQI_Category`.
 
 ### Predict
+
+`POST /api/predict` returns a 6-month AQI forecast. The model produces daily values for 180 days.
 
 ```bash
 curl -X POST http://localhost:3001/api/predict \
@@ -165,7 +167,7 @@ Base URL: `http://localhost:8000`
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/predict` | Forecast from country, region, weather, and date |
+| `POST` | `/predict` | 6-month AQI forecast from country, region, weather, and date |
 | `POST` | `/regressor` | Batch regression output |
 | `POST` | `/classifier` | Classification model output |
 | `GET` | `/docs` | Swagger UI for testing FastAPI in the browser |
